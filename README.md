@@ -4,7 +4,7 @@ KTake 可以从歌曲里提取伴奏，跟着 MV 和同步歌词练唱。录下�
 
 ## 安装
 
-打开 DMG，把 KTake 拖到「应用程序」。录唱支持 **macOS 14 及以上**的 Apple 芯片和 Intel Mac，伴奏分离需要 Apple 芯片。[下载 KTake 0.10.17 音频设备修复版 DMG](https://github.com/rifflelin/ktake/releases/download/v0.10.17/KTake-0.10.17-build40-macOS-universal.dmg)
+打开 DMG，把 KTake 拖到「应用程序」。录唱支持 **macOS 14 及以上**的 Apple 芯片和 Intel Mac，伴奏分离需要 Apple 芯片。[下载 KTake 0.10.18 DMG](https://github.com/rifflelin/ktake/releases/download/v0.10.18/KTake-0.10.18-macOS-universal.dmg)
 
 安装包内置 GarageBand 工程模板，无需另行下载。要打开导出的 `.band` 工程，Mac 上需要安装 GarageBand。
 
