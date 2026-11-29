@@ -7,7 +7,7 @@
     <key>CFBundleDisplayName</key><string>KTake</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>0.10.17</string>
-    <key>CFBundleVersion</key><string>39</string>
+    <key>CFBundleVersion</key><string>40</string>
     <key>NSAppTransportSecurity</key><dict>
         <key>NSAllowsArbitraryLoadsInWebContent</key><true/>
         <key>NSAllowsLocalNetworking</key><true/>

@@ -532,6 +532,10 @@ final class CaptureBridge: @unchecked Sendable {
     }
 
     func receive(_ buffer: AVAudioPCMBuffer, time: AVAudioTime) {
+        receive(buffer, hostTime: time.isHostTimeValid ? time.hostTime : nil)
+    }
+
+    func receive(_ buffer: AVAudioPCMBuffer, hostTime: UInt64?) {
         guard buffer.frameLength > 0, let samples = buffer.floatChannelData?[0] else { return }
         let frameCount = Int(buffer.frameLength)
         let realtimeActive = state.withLock { $0.realtimeVisualActive }
@@ -552,20 +556,25 @@ final class CaptureBridge: @unchecked Sendable {
             }
             return state.writer
         }
-        writer?.append(buffer, at: time)
+        writer?.append(buffer, hostTime: hostTime)
     }
 }
 
 @MainActor
 final class AudioEngine {
+    private enum Route { case sameDevice, systemDefault, separate }
+
     private(set) var engine: AVAudioEngine?
     private(set) var captureFormat: AVAudioFormat?
     let bridge = CaptureBridge()
     private var captureMixer: AVAudioMixerNode?
+    private var liveInput: LiveInput?
+    private var inputListeners: [(AudioObjectPropertyAddress, AudioObjectPropertyListenerBlock)] = []
     private var renderNotifyUnit: AudioUnit?
     private var monitorMixer: AVAudioMixerNode?
     private var effects: VocalEffects?
     private var configurationObserver: NSObjectProtocol?
+    private var routeID: UUID?
     var configurationChanged: (() -> Void)?
     private(set) var deviceDescription = "麦克风未启用"
     private(set) var bufferDescription = ""
@@ -574,35 +583,87 @@ final class AudioEngine {
     func start(input: AudioDevice, output: AudioDevice, channel: Int) throws {
         stop()
         guard channel >= 0, channel < input.inputChannels else { throw AppFailure(message: "请选择有效的麦克风输入通道。") }
+        if input.id == output.id {
+            // Prefer a single hardware clock for low-latency monitoring on one interface.
+            if (try? startGraph(input: input, output: output, channel: channel, route: .sameDevice)) != nil { return }
+        } else if input.id == AudioDevice.defaultID(input: true), output.id == AudioDevice.defaultID(input: false) {
+            // macOS already provides a shared route for the current default pair.
+            if (try? startGraph(input: input, output: output, channel: channel, route: .systemDefault)) != nil { return }
+        }
+        try startGraph(input: input, output: output, channel: channel, route: .separate)
+    }
+
+    private func startGraph(input: AudioDevice, output: AudioDevice, channel: Int, route: Route) throws {
         let engine = AVAudioEngine()
-        let inputNode = engine.inputNode
+        let inputNode = route == .separate ? nil : engine.inputNode
         let outputNode = engine.outputNode
-        try Self.selectDevice(input.id, node: inputNode)
-        try Self.selectDevice(output.id, node: outputNode)
-        let hardwareFormat = inputNode.inputFormat(forBus: 0)
-        guard hardwareFormat.sampleRate > 0,
-              let mono = AVAudioFormat(standardFormatWithSampleRate: hardwareFormat.sampleRate, channels: 1) else {
-            throw AppFailure(message: "麦克风没有可用音频格式，请重新连接或选择设备。")
+        switch route {
+        case .sameDevice:
+            if let inputNode { try Self.selectDevice(input, node: inputNode) }
+            if inputNode?.audioUnit != outputNode.audioUnit { try Self.selectDevice(output, node: outputNode) }
+        case .separate:
+            try Self.selectDevice(output, node: outputNode)
+        case .systemDefault:
+            break
+        }
+        let outputFormat = outputNode.outputFormat(forBus: 0)
+        guard outputFormat.channelCount > 0, outputFormat.sampleRate.isFinite, outputFormat.sampleRate > 0 else {
+            throw AppFailure(message: "「\(output.name)」没有可用的输出格式，请重新连接或选择设备。")
         }
 
-        let capture = AVAudioMixerNode()
-        // Zero-band pass-through AVAudioUnit exposes a render-notify AudioUnit at hardware IO cadence (~5-10ms).
-        let visualProbe = AVAudioUnitEQ(numberOfBands: 0)
+        let bridge = self.bridge
+        let mono: AVAudioFormat
+        let source: AVAudioNode
+        let capture: AVAudioMixerNode?
+        let visualProbe: AVAudioUnitEQ?
+        let liveInput: LiveInput?
+        if let inputNode {
+            let hardware = inputNode.inputFormat(forBus: 0)
+            guard hardware.channelCount > channel,
+                  let format = AVAudioFormat(standardFormatWithSampleRate: hardware.sampleRate, channels: 1),
+                  let ioUnit = inputNode.audioUnit else {
+                throw AppFailure(message: "「\(input.name)」没有可用的麦克风输入格式。")
+            }
+            mono = format
+            let mixer = AVAudioMixerNode()
+            let probe = AVAudioUnitEQ(numberOfBands: 0)
+            engine.attach(mixer)
+            engine.attach(probe)
+            engine.connect(inputNode, to: mixer, format: mono)
+            var mapping = Int32(channel)
+            let mapStatus = AudioUnitSetProperty(ioUnit, kAudioOutputUnitProperty_ChannelMap,
+                kAudioUnitScope_Output, 1, &mapping, UInt32(MemoryLayout<Int32>.size))
+            guard mapStatus == noErr else {
+                throw AppFailure(message: "无法选择「\(input.name)」的麦克风输入通道（\(mapStatus)）。")
+            }
+            engine.connect(mixer, to: probe, format: mono)
+            source = probe
+            capture = mixer
+            visualProbe = probe
+            liveInput = nil
+        } else {
+            let hardware = try LiveInput(device: input, channel: channel, bridge: bridge)
+            mono = hardware.format
+            let monitorBuffer = hardware.monitor
+            let player = AVAudioSourceNode(format: mono) { silence, _, frames, data in
+                guard frames > 0, let raw = data.pointee.mBuffers.mData else { return noErr }
+                let samples = raw.assumingMemoryBound(to: Float.self)
+                let count = Int(frames)
+                let hasAudio = monitorBuffer.read(into: samples, count: count)
+                if !hasAudio { samples.update(repeating: 0, count: count) }
+                silence.pointee = ObjCBool(!hasAudio)
+                return noErr
+            }
+            engine.attach(player)
+            source = player
+            capture = nil
+            visualProbe = nil
+            liveInput = hardware
+        }
         let monitor = AVAudioMixerNode()
         let effects = VocalEffects()
-        engine.attach(capture)
-        engine.attach(visualProbe)
         engine.attach(monitor)
-
-        engine.connect(inputNode, to: capture, format: mono)
-        // AUHAL maps the selected physical channel into our single-channel processing stream.
-        guard let ioUnit = inputNode.audioUnit else { throw AppFailure(message: "无法访问声卡输入。") }
-        var mapping = Int32(channel)
-        let mapStatus = AudioUnitSetProperty(ioUnit, kAudioOutputUnitProperty_ChannelMap,
-                                            kAudioUnitScope_Output, 1, &mapping, UInt32(MemoryLayout<Int32>.size))
-        guard mapStatus == noErr else { throw AppFailure(message: "此设备不支持选择单声道输入（\(mapStatus)），请尝试其他输入设备。") }
-        engine.connect(capture, to: visualProbe, format: mono)
-        effects.connect(in: engine, from: visualProbe, to: monitor, format: mono)
+        effects.connect(in: engine, from: source, to: monitor, format: mono)
         // Apple's plate reverb outputs stereo, including when its input is mono.
         let stereo = AVAudioFormat(standardFormatWithSampleRate: mono.sampleRate, channels: 2)!
         // Gate after all effects: turning monitoring off also silences the reverb tail.
@@ -610,46 +671,71 @@ final class AudioEngine {
         monitor.outputVolume = 0
         engine.mainMixerNode.outputVolume = 0.85
 
-        let bridge = self.bridge
-        capture.installTap(onBus: 0, bufferSize: 512, format: mono) { buffer, time in
+        capture?.installTap(onBus: 0, bufferSize: 512, format: mono) { buffer, time in
             bridge.receive(buffer, time: time)
         }
-        var installedNotifyUnit: AudioUnit?
-        let probeUnit = visualProbe.audioUnit
-        let refCon = Unmanaged.passUnretained(bridge).toOpaque()
-        if AudioUnitAddRenderNotify(probeUnit, stageRenderNotify, refCon) == noErr {
-            installedNotifyUnit = probeUnit
-            bridge.configureRealtimeVisual(sampleRate: Float(mono.sampleRate))
-        }
+        let installedNotifyUnit = visualProbe.flatMap { bridge.installRealtimeVisualProbe(on: $0, sampleRate: mono.sampleRate) }
         engine.prepare()
-        do { try engine.start() } catch {
-            if let unit = installedNotifyUnit {
-                AudioUnitRemoveRenderNotify(unit, stageRenderNotify, Unmanaged.passUnretained(bridge).toOpaque())
-                bridge.resetStageSignal()
+        do {
+            try engine.start()
+            if let liveInput {
+                bridge.configureRealtimeVisual(sampleRate: Float(mono.sampleRate))
+                try liveInput.start()
             }
-            capture.removeTap(onBus: 0)
+        } catch {
+            liveInput?.stop()
+            engine.stop()
+            if let unit = installedNotifyUnit { bridge.removeRealtimeVisualProbe(from: unit) }
+            capture?.removeTap(onBus: 0)
+            bridge.resetStageSignal()
             throw error
         }
         effects.applyReverbAfterStart()
         self.engine = engine
         self.captureFormat = mono
         self.captureMixer = capture
+        self.liveInput = liveInput
         self.renderNotifyUnit = installedNotifyUnit
         self.monitorMixer = monitor
         self.effects = effects
         deviceDescription = "\(Int(mono.sampleRate)) Hz · 单声道 · 24-bit WAV"
         bufferDescription = Self.bufferFrames(input.id).map { "设备缓冲 \($0) 帧" } ?? "设备缓冲由系统管理"
+        let routeID = UUID()
+        self.routeID = routeID
         configurationObserver = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.configurationChanged?() }
+            Task { @MainActor in
+                guard let self, self.routeID == routeID, let engine = self.engine else { return }
+                // Selecting a device can enqueue a notification even when the
+                // new graph has already started on the intended hardware.
+                if engine.isRunning {
+                    let correctOutput = route == .systemDefault
+                        ? AudioDevice.defaultID(input: false) == output.id
+                        : engine.outputNode.auAudioUnit.deviceID == output.id
+                    let correctInput: Bool
+                    if route == .separate {
+                        correctInput = true  // The hardware input has its own observers.
+                    } else {
+                        let inputNode = engine.inputNode
+                        let selected = route == .systemDefault ? AudioDevice.defaultID(input: true) : inputNode.auAudioUnit.deviceID
+                        let activeFormat = inputNode.inputFormat(forBus: 0)
+                        correctInput = selected == input.id && activeFormat.channelCount > channel
+                            && activeFormat.sampleRate == self.captureFormat?.sampleRate
+                    }
+                    if correctOutput && correctInput { return }
+                }
+                self.configurationChanged?()
+            }
         }
+        if let liveInput { observeInput(liveInput, routeID: routeID) }
     }
 
-    static func selectDevice(_ id: AudioDeviceID, node: AVAudioIONode) throws {
+    static func selectDevice(_ device: AudioDevice, node: AVAudioIONode) throws {
         guard let unit = node.audioUnit else { throw AppFailure(message: "无法初始化音频设备。") }
-        var deviceID = id
+        guard node.auAudioUnit.deviceID != device.id else { return }
+        var deviceID = device.id
         let status = AudioUnitSetProperty(unit, kAudioOutputUnitProperty_CurrentDevice,
             kAudioUnitScope_Global, 0, &deviceID, UInt32(MemoryLayout<AudioDeviceID>.size))
-        guard status == noErr else { throw AppFailure(message: "无法打开音频设备（\(status)）。请确认设备已连接且未被独占。") }
+        guard status == noErr else { throw AppFailure(message: "Core Audio 无法选用「\(device.name)」（\(status)）。请在 macOS「系统设置 → 声音」中确认设备可用，再回 KTake 刷新设备。") }
     }
 
     func update(monitoring: Bool, settings: VocalSettings) {
@@ -658,21 +744,46 @@ final class AudioEngine {
     }
 
     func stop() {
+        routeID = nil
         if let configurationObserver { NotificationCenter.default.removeObserver(configurationObserver) }
         configurationObserver = nil
+        if let liveInput {
+            for (var address, listener) in inputListeners {
+                AudioObjectRemovePropertyListenerBlock(liveInput.device.id, &address, .main, listener)
+            }
+            inputListeners.removeAll()
+            liveInput.stop()
+            self.liveInput = nil
+        }
+        engine?.stop()
         if let unit = renderNotifyUnit {
-            AudioUnitRemoveRenderNotify(unit, stageRenderNotify, Unmanaged.passUnretained(bridge).toOpaque())
+            bridge.removeRealtimeVisualProbe(from: unit)
             renderNotifyUnit = nil
         }
         captureMixer?.removeTap(onBus: 0)
         captureMixer = nil
         bridge.writer = nil
         bridge.resetStageSignal()
-        engine?.stop()
         engine = nil
         captureFormat = nil
         monitorMixer = nil
         effects = nil
+    }
+
+    private func observeInput(_ input: LiveInput, routeID: UUID) {
+        let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+            Task { @MainActor in
+                guard let self, self.routeID == routeID else { return }
+                self.configurationChanged?()
+            }
+        }
+        for selector in [kAudioDevicePropertyDeviceIsAlive, kAudioDevicePropertyNominalSampleRate] {
+            var address = AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal,
+                mElement: kAudioObjectPropertyElementMain)
+            if AudioObjectAddPropertyListenerBlock(input.device.id, &address, .main, listener) == noErr {
+                inputListeners.append((address, listener))
+            }
+        }
     }
 
     private static func bufferFrames(_ id: AudioDeviceID) -> UInt32? {

@@ -48,6 +48,10 @@ final class RecordingWriter: @unchecked Sendable {
     var issue: String? { state.withLock { $0.issue } }
 
     func append(_ input: AVAudioPCMBuffer, at time: AVAudioTime) {
+        append(input, hostTime: time.isHostTimeValid ? time.hostTime : nil)
+    }
+
+    func append(_ input: AVAudioPCMBuffer, hostTime: UInt64?) {
         // Tap buffers belong to the engine and must be copied before returning.
         guard let destination = state.withLock({ state -> AVAudioPCMBuffer? in
             guard state.accepting else { return nil }
@@ -58,7 +62,6 @@ final class RecordingWriter: @unchecked Sendable {
             }
             return buffer
         }) else { return }
-        let hostTime = time.isHostTimeValid ? time.hostTime : nil
         destination.frameLength = input.frameLength
         guard let source = input.floatChannelData?[0], let target = destination.floatChannelData?[0] else {
             state.withLock { $0.free.append(destination); $0.accepting = false; $0.issue = "无法读取麦克风音频。" }

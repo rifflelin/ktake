@@ -31,7 +31,7 @@ final class TakePlayer: NSObject, AVAudioPlayerDelegate {
         let file = try AVAudioFile(forReading: url, commonFormat: .pcmFormatFloat32, interleaved: false)
         let format = file.processingFormat
         let engine = AVAudioEngine()
-        try AudioEngine.selectDevice(output.id, node: engine.outputNode)
+        try AudioEngine.selectDevice(output, node: engine.outputNode)
         let source = AVAudioPlayerNode()
         let effects: VocalEffects?
         if reverbOnly {
