@@ -1,0 +1,11 @@
+.build/
+dist/
+.DS_Store
+.swiftpm/
+/Library/
+/Resources/
+/Tests/
+/Tools/
+/*.mp4
+/*.MP4
+/*.mp3

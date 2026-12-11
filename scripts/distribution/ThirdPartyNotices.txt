@@ -1,0 +1,23 @@
+KTake (macOS) includes the following components:
+
+go-music-dl v1.1.9 (GNU AGPL v3)
+https://github.com/guohuiyuan/go-music-dl/tree/v1.1.9
+See go-music-dl-LICENSE in this directory.
+The corresponding source archive (go-music-dl-v1.1.9-source.tar.gz) is distributed
+alongside the release DMG under dist/sources/ (includes KTake's helper entry point,
+changes for embedded mode, build script, and vendored Go modules).
+
+Bundled Offline Accompaniment Separation Models (Apple CoreML, zero runtime downloads):
+
+1. Mel-Band RoFormer Karaoke Aufr33 ViperX (HQKaraoke.mlmodelc)
+   Used for high-quality accompaniment extraction with backing vocals preserved.
+
+2. BS-RoFormer Instrumental Resurrection by Unwa (HQInst.mlmodelc)
+   Used for high-quality pure instrumental extraction (all vocals removed).
+
+3. Mini-BS-RoFormer V2.5 (FastRoformer.mlmodelc)
+   Used for ultra-fast Neural Engine accompaniment extraction.
+
+Signalsmith Stretch (MIT License)
+https://signalsmith-audio.co.uk/code/stretch/
+Used for real-time and offline studio-grade pitch shifting.

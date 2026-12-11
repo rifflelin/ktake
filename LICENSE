@@ -1,0 +1,102 @@
+KTake Source-Available License (All Rights Reserved)
+
+Copyright (c) 2026 rifflelin. All Rights Reserved.
+
+================================================================================
+ENGLISH VERSION
+================================================================================
+
+This repository contains proprietary, source-available software created by
+rifflelin ("Author"). This is NOT an open-source license.
+
+1. PERMITTED USE (Personal Non-Commercial Self-Build Only)
+   Subject to full compliance with this License, you are granted a limited,
+   revocable, non-exclusive, non-transferable permission solely to:
+   (a) View and read the source code on GitHub for personal study or review;
+   (b) Download, compile, and run the source code strictly on your own personal
+       device(s) for personal, non-commercial learning and evaluation purposes.
+
+2. STRICTLY PROHIBITED USES
+   Without prior explicit written authorization (a separate commercial license)
+   from the Author, you may NOT:
+   (a) Use the source code, compiled binaries, assets, or any derivative works
+       for any commercial purpose — including but not limited to selling,
+       monetizing, bundling into commercial products or services, paid courses,
+       commercial institutions/studios, or paid/ad-supported distribution;
+   (b) Redistribute, republish, mirror, upload, or share the source code,
+       modified versions, or compiled binaries (.app, .dmg, .exe, .apk, .ipa,
+       etc.) in ANY form — whether for a fee OR free of charge — including on
+       app stores, cloud drives, third-party download sites, group chats, or
+       social media platforms;
+   (c) Remove, obscure, bypass, or tamper with any copyright notices, author
+       attributions, watermarks, or licensing controls in official releases.
+
+3. OFFICIAL RELEASES
+   Official prebuilt binaries distributed via GitHub Releases (macOS, iOS,
+   Android, Windows) are licensed strictly for personal, non-commercial use.
+   Repackaging, cracking, decompiling, re-uploading, or third-party
+   redistribution (paid or free) is strictly prohibited.
+
+4. CONTRIBUTIONS
+   Bug reports and feature suggestions via GitHub Issues are welcome. Unless
+   explicitly agreed otherwise in writing, this repository does not accept
+   external Pull Requests; any code or content you voluntarily submit grants
+   the Author an irrevocable, perpetual, worldwide, royalty-free, sublicensable
+   license to use, modify, close-source, and commercially distribute it.
+
+5. THIRD-PARTY COMPONENTS
+   This License applies exclusively to the original code and assets authored by
+   rifflelin. Third-party open-source components referenced or used by KTake
+   (see scripts/distribution/ThirdPartyNotices.txt) remain governed by their
+   respective licenses.
+
+6. DISCLAIMER OF WARRANTY & LIMITATION OF LIABILITY
+   THE SOFTWARE AND SOURCE CODE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+   KIND, EXPRESS OR IMPLIED. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+   CLAIM, DAMAGES, DATA LOSS, OR OTHER LIABILITY ARISING FROM THE USE OF OR
+   INABILITY TO USE THE SOFTWARE OR SOURCE CODE.
+
+7. COMMERCIAL LICENSING
+   For commercial licensing, enterprise/institution customization, or SDK
+   authorization inquiries, please contact the Author via GitHub (@rifflelin).
+
+================================================================================
+中文说明（与英文条款具有同等约束力）
+================================================================================
+
+版权所有 (c) 2026 rifflelin。保留所有权利（All Rights Reserved）。
+本仓库为「源码可见（Source-Available）」的专有软件，并非开源软件许可。
+
+1. 允许范围（仅限个人非商业自编译学习）
+   在严格遵守本协议的前提下，作者仅授予您有限的、可撤销的、非排他、不可转让的许可：
+   (a) 在 GitHub 上浏览、阅读本仓库源码用于个人学习与代码审阅；
+   (b) 仅限自然人个人在自己的设备上自行编译和运行源码，用于非商业的个人学习与评测。
+
+2. 明确禁止行为
+   未经作者事先书面授权（另行签署商业许可），严禁以下任何行为：
+   (a) 任何形式的商业使用：包括但不限于直接或间接售卖、收费打包、集成至商业产品或服务、
+       用于付费教学/培训机构/商业工作室，或用于任何盈利性引流变现；
+   (b) 任何形式的二次分发（无论收费还是免费）：严禁将本仓库源码、修改后的衍生版本、或自行
+       编译生成的安装包（.app / .dmg / .exe / .apk / .ipa 等）上传或分发至任何应用商店、
+       网盘、第三方下载站、群聊、公众号、自媒体或开源镜像站点；
+   (c) 删除、隐藏、绕过或篡改官方版本中的版权声明、署名信息、水印或授权校验机制。
+
+3. 官方发布安装包（GitHub Releases）
+   通过本仓库 Releases 发布的各平台官方安装包（macOS / iOS / Android / Windows）同样仅限
+   个人非商业使用，严禁二次打包、破解、搬运或纳入付费/免费资源合集对外分发。
+
+4. 外部反馈与贡献
+   欢迎通过 GitHub Issues 反馈问题与建议。本仓库默认不接收外部代码 Pull Request；若您主动
+   提交任何代码或补丁，即视为不可撤销地授予作者在全球范围内永久、免费、可再许可的使用、修改、
+   闭源及商业化分发权利。
+
+5. 第三方组件说明
+   本协议仅适用于作者原创代码与资产。项目中引用或集成的第三方开源组件（详见
+   scripts/distribution/ThirdPartyNotices.txt）仍分别受其原有开源协议约束。
+
+6. 免责声明
+   本源码及软件按「现状（AS IS）」提供，不附带任何明示或默示担保。在任何情况下，作者均不对
+   因使用或无法使用本软件/源码造成的任何直接或间接损失、数据丢失或法律责任承担赔偿义务。
+
+7. 商业授权联系
+   如需商业授权、机构定制或技术合作，请通过 GitHub（@rifflelin）联系作者。
