@@ -1,0 +1,22 @@
+KTake includes the following third-party open-source components and audio separation models:
+
+1. Signalsmith Stretch 1.3.2 (MIT License)
+   https://signalsmith-audio.co.uk/code/stretch/
+   Used for real-time and offline studio-grade pitch shifting and formant-preserving vocal tuning.
+
+2. Musetric Mel-Band RoFormer Duality-Kara2-Student (Apache License 2.0)
+   Used as the unified desktop dual-track high-quality separation model (simultaneous karaoke-with-backing-vocals and pure instrumental extraction on macOS CoreML and Windows DirectML/ONNX).
+
+3. Mini-BS-RoFormer V2.5 (MIT License)
+   https://huggingface.co/HiDolen/Mini-BS-RoFormer
+   Used for mobile high-quality offline accompaniment extraction (iOS CoreML ANE / Android QNN HTP & MNN GPU).
+
+4. KTakeRoFormer Dual-Tier Fast Engines (Proprietary, Copyright © 2026 rifflelin)
+   Bundled as KTM3 encrypted vaults (KTakeRoFormer-Medium & KTakeRoFormer-Tiny) for low-latency progressive extraction and real-time desktop screen-capture vocal removal. All rights reserved.
+
+5. Platform Runtimes (where applicable):
+   - Electron (MIT License, Windows desktop host)
+   - ONNX Runtime / ONNX Runtime DirectML (MIT License)
+   - Alibaba MNN (Apache License 2.0, Android GPU/CPU inference)
+   - FFmpeg LGPL Build (Windows external subprocess, LGPL v2.1+; see ffmpeg-LICENSE.txt)
+   - 7-Zip SFX Module (Windows self-extracting archive stub, LGPL v2.1+; see 7-Zip-LICENSE.txt)
