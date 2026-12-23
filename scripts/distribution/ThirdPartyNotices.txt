@@ -1,0 +1,86 @@
+KTake Third-Party Open-Source Software & License Notices
+========================================================
+
+KTake includes or interacts with the following third-party open-source components,
+runtimes, and accompaniment separation models across its macOS, Windows, iOS, and
+Android distributions:
+
+1. Signalsmith Stretch 1.3.2 (MIT License)
+   https://signalsmith-audio.co.uk/code/stretch/
+   Used across all four platforms (C++17 / WebAssembly) for real-time and offline
+   studio-grade pitch shifting and formant-preserving vocal tuning.
+
+2. Musetric Mel-Band RoFormer Duality-Kara2-Student (Apache License 2.0)
+   Used as the unified desktop dual-track high-quality accompaniment separation
+   model (simultaneous karaoke-with-backing-vocals and pure instrumental extraction
+   on macOS CoreML and Windows ONNX Runtime DirectML / CPU).
+
+3. KTakeRoFormer-Medium & KTakeRoFormer-Tiny (Proprietary)
+   Copyright © 2026 木木花梨 (rifflelin). All Rights Reserved.
+   Bundled as KTM3 encrypted model vaults for low-latency progressive extraction
+   and real-time desktop screen-capture vocal removal.
+
+4. Electron 45.5.0 (MIT License — Windows desktop host)
+   https://github.com/electron/electron/releases/tag/v45.5.0
+   See LICENSE and LICENSES.chromium.html in the Windows distribution root.
+
+5. Three.js r168 (MIT License — Windows 3D PCVR KTV Private Room)
+   https://threejs.org/
+   See Windows/app/renderer/vendor/three-LICENSE.txt.
+
+6. ONNX Runtime & ONNX Runtime DirectML 1.24.4 (MIT License)
+   https://onnxruntime.ai/
+   Used for offline AI inference on Windows (DirectML GPU / CPU), Android (CPU),
+   and iOS.
+
+7. Alibaba MNN (Apache License 2.0 — Android OpenCL GPU / ARMv8.2 CPU inference)
+   https://github.com/alibaba/MNN
+   Used for universal hardware-accelerated accompaniment separation on Android
+   (no proprietary Qualcomm QNN SDK binaries are bundled).
+
+8. Embedded Python Separation Runtime (Windows only)
+   Exact wheel filenames and SHA-256 digests are pinned in
+   Windows/scripts/separator-requirements.txt; upstream package licenses are
+   retained inside resources/SeparationRuntime:
+   - CPython 3.13.14 (PSF License) — https://www.python.org/downloads/release/python-31314/
+   - NumPy 2.5.5 (BSD-3-Clause License)
+   - SymPy 1.14.0 (BSD-3-Clause License)
+   - mpmath 1.4.1 (BSD-3-Clause License)
+   - FlatBuffers 25.12.19 (Apache License 2.0)
+   - Protobuf 7.36.2 (BSD-3-Clause License)
+   - packaging 26.4 (Apache License 2.0 / BSD-2-Clause License)
+
+9. Microsoft Visual C++ Runtime 14.51.36231 (Windows app-local redistributable DLLs)
+   https://pypi.org/project/msvc-runtime/14.51.36231/
+   See licenses/MSVC-Runtime-LICENSE.txt in the Windows distribution.
+
+10. Inno Setup 6 (Inno Setup License — Windows installer)
+    https://jrsoftware.org/isinfo.php
+    See licenses/Inno-Setup-LICENSE.txt in the Windows distribution.
+
+11. AndroidX / Jetpack Compose / Kotlin Coroutines (Apache License 2.0 — Android)
+    https://developer.android.com/jetpack
+
+12. FFmpeg N-129333-g7fdb4c2341 (LGPL v2.1+ — Windows external subprocess)
+    - Binary build: FFmpeg-Builds tag `autobuild-2026-11-27-12-42`
+      (`ffmpeg-N-129333-g7fdb4c2341-win64-lgpl.zip`)
+      SHA-256: 7e877174f747a217d005f47cfad0295bc082c220af401a8e98edadc8d1f2e705
+    - License: GNU Lesser General Public License v2.1 or later
+      (bundled as `licenses/ffmpeg-LICENSE.txt` in the Windows distribution).
+    - Corresponding Source Code (LGPL v2.1+ §6 compliance):
+      * FFmpeg exact commit `7fdb4c2341` source tarball:
+        https://codeload.github.com/FFmpeg/FFmpeg/tar.gz/7fdb4c2341
+        https://github.com/FFmpeg/FFmpeg/tree/7fdb4c2341
+        SHA-256: 886c9e4a99e484c76fc2441f99575fd1fbd93be73591e5798bcbb10d75d31898
+      * Exact FFmpeg-Builds build scripts & recipes (`autobuild-2026-11-27-12-42`):
+        https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-11-27-12-42
+        https://codeload.github.com/FFmpeg-Builds/FFmpeg-Builds/tar.gz/refs/tags/autobuild-2026-11-27-12-42
+        SHA-256: d6b12f52e6ba6803023a3d4f3266af00598be16ced9d63cfaa0798aac77319e3
+    - Usage & Written Offer:
+      FFmpeg is invoked strictly as an unmodified standalone subprocess
+      (`resources/SeparationRuntime/bin/ffmpeg.exe`) and is not linked into KTake.
+      Users may replace `ffmpeg.exe` with their own compatible LGPL build. If any
+      upstream link above becomes unavailable, the exact archived corresponding
+      source tarballs will be provided upon request via
+      https://github.com/rifflelin/ktake/issues for at least three (3) years from
+      the date of distribution.
